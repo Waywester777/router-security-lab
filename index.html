@@ -1,0 +1,411 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="theme-color" content="#080808">
+<title>ROUTER SECURITY LAB</title>
+<style>
+:root {
+  --bg:#080808;
+  --panel:#111;
+  --red:#ff263f;
+  --muted:#858585;
+  --line:#292929;
+  --green:#35d68a;
+}
+* { box-sizing:border-box; }
+body {
+  margin:0;
+  background:radial-gradient(ellipse at top,#24080e 0%,var(--bg) 48%);
+  color:#eee;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  min-height:100vh;
+}
+header {
+  padding:28px 18px 20px;
+  border-bottom:1px solid #40121a;
+  text-align:center;
+}
+.logo {
+  color:var(--red);
+  font-size:12px;
+  letter-spacing:4px;
+  font-weight:800;
+}
+h1 {
+  font-size:25px;
+  margin:12px 0 7px;
+  letter-spacing:1px;
+}
+.subtitle { color:var(--muted);font-size:12px; }
+.status {
+  display:inline-flex;
+  gap:8px;
+  align-items:center;
+  color:var(--green);
+  font-size:11px;
+  margin-top:14px;
+}
+.dot {
+  width:7px;height:7px;border-radius:50%;
+  background:var(--green);
+  box-shadow:0 0 10px var(--green);
+}
+main {
+  width:min(760px,100%);
+  padding:16px;
+  margin:auto;
+}
+.card {
+  background:linear-gradient(145deg,#151515,#0e0e0e);
+  border:1px solid var(--line);
+  border-radius:15px;
+  padding:17px;
+  margin-bottom:14px;
+  box-shadow:0 8px 25px #0007;
+}
+.card h2 {
+  font-size:13px;
+  letter-spacing:1.5px;
+  margin:0 0 15px;
+  color:var(--red);
+}
+label {
+  display:block;
+  color:#aaa;
+  font-size:12px;
+  margin:13px 0 7px;
+}
+input,select {
+  width:100%;
+  padding:13px;
+  border-radius:9px;
+  border:1px solid #333;
+  background:#090909;
+  color:white;
+  font-size:15px;
+  outline:none;
+}
+input:focus,select:focus { border-color:var(--red); }
+button {
+  border:1px solid #8e1828;
+  background:linear-gradient(120deg,#8e1022,#e31d38);
+  color:white;
+  font-weight:750;
+  padding:13px 15px;
+  border-radius:9px;
+  width:100%;
+  margin-top:12px;
+  font-size:13px;
+  letter-spacing:.5px;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+button.secondary {
+  background:#171717;
+  border-color:#383838;
+}
+button:active { transform:scale(.985); }
+.grid {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+}
+.metric {
+  background:#090909;
+  border:1px solid #292929;
+  border-radius:10px;
+  padding:13px;
+}
+.metric small { color:var(--muted);font-size:10px; }
+.metric strong {
+  display:block;
+  margin-top:7px;
+  font-size:15px;
+  overflow-wrap:anywhere;
+}
+.result {
+  margin-top:13px;
+  padding:13px;
+  background:#090909;
+  border:1px solid #303030;
+  border-radius:9px;
+  font-size:13px;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.good { color:var(--green); }
+.warn { color:#ffb84d; }
+.bad { color:#ff5265; }
+.log {
+  background:#050505;
+  border:1px solid #252525;
+  border-radius:9px;
+  min-height:90px;
+  max-height:220px;
+  overflow:auto;
+  padding:12px;
+  font-family:monospace;
+  font-size:11px;
+  line-height:1.8;
+  color:#aaa;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+footer {
+  text-align:center;
+  color:#555;
+  font-size:10px;
+  padding:20px;
+}
+@media(max-width:380px) {
+  h1 { font-size:21px; }
+  main { padding:11px; }
+  .card { padding:14px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">CART3R // SECURITY DIVISION</div>
+  <h1>ROUTER SECURITY LAB</h1>
+  <div class="subtitle">NETWORK SECURITY ANALYSIS PLATFORM v2.0</div>
+  <div class="status"><span class="dot"></span>SYSTEM ONLINE</div>
+</header>
+
+<main>
+
+<section class="card">
+  <h2>01 / NETWORK INFORMATION</h2>
+
+  <label>Название Wi-Fi сети (SSID)</label>
+  <input id="ssid" placeholder="Например: Test Network">
+
+  <label>Тип защиты</label>
+  <select id="security">
+    <option value="">Неизвестно</option>
+    <option>WPA3</option>
+    <option>WPA2</option>
+    <option>WPA/WPA2</option>
+    <option>WEP</option>
+    <option>Open (без пароля)</option>
+  </select>
+
+  <label>Частота сети</label>
+  <select id="band">
+    <option>Неизвестно</option>
+    <option>2.4 GHz</option>
+    <option>5 GHz</option>
+    <option>6 GHz</option>
+  </select>
+
+  <button onclick="analyzeNetwork()">ANALYZE NETWORK</button>
+  <div id="networkResult" class="result">Ожидание ввода данных...</div>
+</section>
+
+<section class="card">
+  <h2>02 / PASSWORD STRENGTH TEST</h2>
+
+  <label>Тестовый пароль</label>
+  <input id="password" type="password"
+    autocomplete="off" placeholder="Введите тестовый пароль">
+
+  <button onclick="checkPassword()">CHECK PASSWORD</button>
+  <div id="passwordResult" class="result">Проверка ещё не запускалась.</div>
+</section>
+
+<section class="card">
+  <h2>03 / SECURITY DASHBOARD</h2>
+  <div class="grid">
+    <div class="metric">
+      <small>NETWORK</small>
+      <strong id="dashNetwork">UNKNOWN</strong>
+    </div>
+    <div class="metric">
+      <small>ENCRYPTION</small>
+      <strong id="dashSecurity">UNKNOWN</strong>
+    </div>
+    <div class="metric">
+      <small>PASSWORD AUDIT</small>
+      <strong id="dashPassword">WAITING</strong>
+    </div>
+    <div class="metric">
+      <small>EVENTS</small>
+      <strong id="dashEvents">0</strong>
+    </div>
+  </div>
+  <button class="secondary" onclick="demoMode()">RUN DEMO MODE</button>
+</section>
+
+<section class="card">
+  <h2>04 / EVENT TERMINAL</h2>
+  <div class="log" id="terminal">[SYSTEM] ROUTER SECURITY LAB INITIALIZED
+[SYSTEM] Waiting for operator...</div>
+  <button class="secondary" onclick="clearLog()">CLEAR TERMINAL</button>
+  <button onclick="exportReport()">EXPORT AUDIT REPORT</button>
+</section>
+
+<footer>
+  ROUTER SECURITY LAB v2.0<br>
+  LOCAL ANALYSIS ONLY // EDUCATIONAL PROJECT
+</footer>
+</main>
+
+<script>
+const events = [];
+let lastNetwork = null;
+let lastPassword = null;
+
+function log(message) {
+  const time = new Date().toLocaleTimeString();
+  const entry = `[${time}] ${message}`;
+  events.push(entry);
+
+  const terminal = document.getElementById("terminal");
+  terminal.textContent += "\n" + entry;
+  terminal.scrollTop = terminal.scrollHeight;
+
+  document.getElementById("dashEvents").textContent = events.length;
+}
+
+function analyzeNetwork() {
+  const ssid = document.getElementById("ssid").value.trim();
+  const security = document.getElementById("security").value;
+  const band = document.getElementById("band").value;
+  const result = document.getElementById("networkResult");
+
+  if (!ssid) {
+    result.innerHTML = '<span class="warn">Введите название тестовой сети.</span>';
+    return;
+  }
+
+  lastNetwork = {ssid,security,band};
+  document.getElementById("dashNetwork").textContent = ssid;
+  document.getElementById("dashSecurity").textContent = security || "UNKNOWN";
+
+  let advice = [];
+
+  if (security === "WPA3") {
+    advice.push("WPA3: современный стандарт защиты.");
+  } else if (security === "WPA2") {
+    advice.push("WPA2: используйте уникальный длинный пароль.");
+  } else if (security === "WPA/WPA2") {
+    advice.push("Смешанный режим: проверьте совместимость и настройки.");
+  } else if (security === "WEP") {
+    advice.push("WEP: устаревший и небезопасный стандарт.");
+  } else if (security === "Open (без пароля)") {
+    advice.push("Открытая сеть: рекомендуется включить шифрование.");
+  } else {
+    advice.push("Тип защиты неизвестен. Нужна дополнительная проверка.");
+  }
+
+  advice.push("Частота: " + band);
+  advice.push("SSID записан для локального аудита.");
+
+  result.textContent = advice.join("\n");
+  log("Network parameters analyzed: " + ssid);
+}
+
+function checkPassword() {
+  const password = document.getElementById("password").value;
+  const result = document.getElementById("passwordResult");
+
+  if (!password) {
+    result.innerHTML = '<span class="warn">Введите тестовый пароль.</span>';
+    return;
+  }
+
+  let score = 0;
+  const checks = [
+    [password.length >= 12, "Длина не менее 12 символов"],
+    [/[a-z]/.test(password), "Есть строчные буквы"],
+    [/[A-Z]/.test(password), "Есть заглавные буквы"],
+    [/[0-9]/.test(password), "Есть цифры"],
+    [/[^a-zA-Z0-9]/.test(password), "Есть специальные символы"]
+  ];
+
+  checks.forEach(([passed]) => {
+    if (passed) score++;
+  });
+
+  let rating = "Слабый";
+  let cls = "bad";
+
+  if (score >= 4) {
+    rating = "Хороший";
+    cls = "good";
+  } else if (score >= 3) {
+    rating = "Средний";
+    cls = "warn";
+  }
+
+  result.innerHTML =
+    '<strong class="' + cls + '">' + rating +
+    ' — ' + score + '/5</strong><br>' +
+    checks.map(([ok, text]) =>
+      (ok ? "✓ " : "✗ ") + text
+    ).join("<br>");
+
+  lastPassword = {score,rating};
+  document.getElementById("dashPassword").textContent = rating.toUpperCase();
+  log("Local test password strength check completed: " + rating);
+}
+
+function demoMode() {
+  document.getElementById("ssid").value = "DEMO_TEST_NETWORK";
+  document.getElementById("security").value = "WPA2";
+  document.getElementById("band").value = "2.4 GHz";
+  document.getElementById("password").value = "Example-Demo-2026!";
+  log("DEMO MODE ACTIVATED");
+  analyzeNetwork();
+  checkPassword();
+  log("Demo completed. No router connection was made.");
+}
+
+function clearLog() {
+  events.length = 0;
+  document.getElementById("terminal").textContent =
+    "[SYSTEM] Terminal cleared.";
+  document.getElementById("dashEvents").textContent = "0";
+  log("Terminal initialized");
+}
+
+function exportReport() {
+  const report = [
+    "ROUTER SECURITY LAB v2.0",
+    "LOCAL SECURITY AUDIT REPORT",
+    "Date: " + new Date().toLocaleString(),
+    "",
+    "NETWORK INFORMATION",
+    "SSID: " + (lastNetwork?.ssid || "Not analyzed"),
+    "Security: " + (lastNetwork?.security || "Unknown"),
+    "Band: " + (lastNetwork?.band || "Unknown"),
+    "",
+    "PASSWORD TEST",
+    "Result: " + (lastPassword?.rating || "Not tested"),
+    "Score: " + (lastPassword?.score ?? "N/A") + "/5",
+    "",
+    "EVENT LOG",
+    ...events,
+    "",
+    "NOTE: Local analysis only. No router connection or",
+    "password guessing was performed."
+  ].join("\n");
+
+  const blob = new Blob([report], {type:"text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "router-security-report.txt";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  log("Audit report exported");
+}
+
+log("Dashboard ready");
+</script>
+</body>
+</html>
